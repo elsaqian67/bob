@@ -33,6 +33,7 @@ ControllerSettings angular_controller(2, 0, 10, 3, 1, 100, 3, 500, 0);
 // --- Initialize Chassis ---
 Chassis chassis(drivetrain, lateral_controller, angular_controller, sensors);
 
+Optical optical_sensor(20);
 
 /**
  * A callback function for LLEMU's center button.
@@ -65,6 +66,8 @@ void initialize() {
 
     // Calibrate the chassis (calibrates the IMU and starts odometry)
     chassis.calibrate(); 
+
+    optical_sensor.set_led_pwm(100); //100$ brightness
 }
 void disabled() {}
 
@@ -92,7 +95,25 @@ void opcontrol() {
 
     while (true) {
 
-        // --- Manual Drive Logic ---
+        pros::lcd::print(1,"Proximity: %d",
+            optical_sensor.get_proximity()
+        );
+
+        //RGB
+        pros::c::optical_rgb_s_t rgb = optical_sensor.get_rgb();
+
+        pros::lcd::print(2,"R:%.0f G:%.0f B:%.0f",
+            rgb.red,
+            rgb.green,
+            rgb.blue
+        );
+
+        //HUE(0-360) Red is about 0, Green is in the range of 120, Blue is about 240
+        pros::lcd::print(3,"Hue:%.1f",
+            optical_sensor.get_hue()
+        );
+
+     // --- Manual Drive Logic ---
         int throttle = master.get_analog(ANALOG_LEFT_Y);
         int turn = master.get_analog(ANALOG_RIGHT_X);
 
@@ -127,10 +148,6 @@ void opcontrol() {
             intakeLiftMotor.brake();
         }
 
-       // --- Get Current Positions ---
-        double currentLiftPos = intakeLiftMotor.get_position();
-        double currentTrayPos = trayLiftMotor.get_position();
-
         // --- 4. Main Lift Arm Control with Limits ---
         if (master.get_digital(DIGITAL_R1) && currentLiftPos < LIFT_MAX_POS) {
             intakeLiftMotor.move(ARM_UP_SPEED); 
@@ -160,7 +177,6 @@ void opcontrol() {
             trayLiftMotor.brake();
         }
 
-
-        delay(10); 
+        delay(50); 
     }
 }
