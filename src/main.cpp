@@ -81,17 +81,7 @@ void autonomous() {}
 void opcontrol() {
     // Thanks to PROS_USE_SIMPLE_NAMES, we can just say CONTROLLER_MASTER
     Controller master(CONTROLLER_MASTER); 
-
-    //speed limits
-    const int INTAKE_SPEED = 127;
-    const int ARM_UP_SPEED = 100;
-    const int ARM_DOWN_SPEED = 70;
-    const int TRAY_OUT_SPEED = 50;
-    const int TRAY_IN_SPEED = 70;
-
-    //encoder limits (hard stops)
-    const double LIFT_MAX_POS = 3000.0; //in degrees
-    const double TRAY_MAX_POS = 1750.0;
+    int counter = 0;
 
     while (true) {
 
@@ -112,70 +102,38 @@ void opcontrol() {
         pros::lcd::print(3,"Hue:%.1f",
             optical_sensor.get_hue()
         );
-
+if(optical_sensor.get_proximity() <50 && optical_sensor.get_hue() > 30 && counter ==0) {
+        if (optical_sensor.get_hue() < 23.0 && optical_sensor.get_hue() > 11.0 && counter == 0) {
+            pros::lcd::print(4, "Color: Red");
+            chassis.setPose(0, 0, 0);
+            chassis.moveToPoint(5, 11.81, 2000);
+            chassis.waitUntilDone();
+            chassis.moveToPoint(0, 0, 2000);
+            chassis.waitUntilDone();
+            counter++
+        } else if (optical_sensor.get_hue() > 57.7 && optical_sensor.get_hue() < 62.1) {
+            pros::lcd::print(4, "Color: Green");
+            chassis.setPose(0, 0, 0);
+            chassis.moveToPoint(5, -11.81, 2000);
+            chassis.waitUntilDone();
+            chassis.moveToPoint(0, 0, 2000);
+            chassis.waitUntilDone();
+        } else if (optical_sensor.get_hue() > 34.0 && optical_sensor.get_hue() < 40.0) {
+            pros::lcd::print(4, "Color: Blue");
+            chassis.setPose(0, 0, 0);
+            chassis.moveToPoint(-5, 11.81, 2000);
+            chassis.waitUntilDone();
+            chassis.moveToPoint(0, 0, 2000);
+            chassis.waitUntilDone();
+        } else {
+            pros::lcd::print(4, "Color: Unknown");
+        }
+}
      // --- Manual Drive Logic ---
         int throttle = master.get_analog(ANALOG_LEFT_Y);
         int turn = master.get_analog(ANALOG_RIGHT_X);
 
         chassis.curvature(throttle, turn);
-
-        // --- Metric Movement Test (~30cm) ---
-        if (master.get_digital_new_press(DIGITAL_X)) {
-            chassis.setPose(0, 0, 0);
-            chassis.moveToPoint(0, 11.81, 2000);
-            chassis.waitUntilDone();
-        }
-
-        //Intake Control
-        if (master.get_digital(DIGITAL_R2)){
-            intakeMotors.move(INTAKE_SPEED);
-        }else if (master.get_digital(DIGITAL_L2)){
-            intakeMotors.move(-INTAKE_SPEED);
-        }else{
-            intakeMotors.brake();
-        }
-
-        //Get Motor Positions
-        double currentLiftPos = intakeLiftMotor.get_position();
-        double currentTrayPos = trayLiftMotor.get_position();
-
-        //Lift Arm
-        if (master.get_digital(DIGITAL_R1) && currentLiftPos < LIFT_MAX_POS){
-            intakeLiftMotor.move(ARM_UP_SPEED);
-        }else if (master.get_digital(DIGITAL_L1) && currentLiftPos > 0){
-            intakeLiftMotor.move(-ARM_DOWN_SPEED);
-        }else{
-            intakeLiftMotor.brake();
-        }
-
-        // --- 4. Main Lift Arm Control with Limits ---
-        if (master.get_digital(DIGITAL_R1) && currentLiftPos < LIFT_MAX_POS) {
-            intakeLiftMotor.move(ARM_UP_SPEED); 
-        } 
-        else if (master.get_digital(DIGITAL_L1) && currentLiftPos > 0) {
-            intakeLiftMotor.move(-ARM_DOWN_SPEED);
-        } else {
-            intakeLiftMotor.brake(); 
-        }
-
-        // --- 5. Tray Linear Lift Control with Limits ---
-        if (master.get_digital(DIGITAL_UP) && currentTrayPos < TRAY_MAX_POS) {
-            trayLiftMotor.move(TRAY_OUT_SPEED); 
-        } 
-        else if (master.get_digital(DIGITAL_DOWN) && currentTrayPos > 0) {
-            trayLiftMotor.move(-TRAY_IN_SPEED);
-        } else {
-            trayLiftMotor.brake(); 
-        }
-        
-        //Tray Motor
-        if (master.get_digital(DIGITAL_UP) && currentTrayPos < TRAY_MAX_POS){
-            trayLiftMotor.move(TRAY_OUT_SPEED);
-        }else if (master.get_digital(DIGITAL_DOWN) && currentTrayPos > 0){
-            trayLiftMotor.move(-TRAY_IN_SPEED);
-        }else{
-            trayLiftMotor.brake();
-        }
 
         delay(50); 
     }
